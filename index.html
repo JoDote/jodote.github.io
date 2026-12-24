@@ -201,6 +201,7 @@ input{min-height:48px;width:100%;border:0;border-radius:10px;padding:8px 14px;ba
 .cvw{width:min(100%,54dvh);aspect-ratio:1;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;flex:none}.cvw canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
 .pal{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}.pal [data-pc]{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 3px #ffffff66}.pal [aria-pressed=true]{box-shadow:0 0 0 4px var(--lemon)}.pal .line{min-height:42px;padding:6px 10px;font-size:16px}
 .dtop{display:flex;align-items:baseline;gap:10px;justify-content:center;font-weight:700;font-size:19px}.dtop .d{font-size:clamp(30px,9vw,48px);color:var(--lemon)}
+.syn{animation:syn 1s}@keyframes syn{from{box-shadow:0 0 0 5px var(--lemon)}to{box-shadow:0 0 0 0 transparent}}
 .l.win{background:var(--lemon);color:var(--deep)}.l.win header .d{color:var(--deep)}
 </style>
 
@@ -2947,13 +2948,29 @@ function fastPhone(m){if(m==null&&tv.lk?.[T]){const t=teamLatest(tv.q);if(t&&/^[
  if(lk)return `${top}<h2>${esc(tv.h)}</h2><div class="mid2"><div class="d" style="font-size:30vmin;color:${m?COL[m]:'inherit'}">${m||'Låst'}</div><p>${m?(mine[tv.q]!=null?'Svaret är låst.':'En lagkamrat svarade.'):'Laget har redan svarat.'} Titta på tv:n.</p></div>`;
  return `${top}<h2>${esc(tv.h)}</h2><div class="four">${tv.o.map((o,i)=>`<button data-x="${'ABCD'[i]}" style="background:${COL['ABCD'[i]]}"><b>${'ABCD'[i]}</b>${esc(o)}</button>`).join('')}</div>`}
 function lsPhone(m){const d=LD[tv.q]||m?.w||['','','',''];return `<h2>Bokstaven ${esc(tv.lt)}</h2><form>${tv.cats.map((c,j)=>`<label>${esc(c)}<input data-ls="${j}" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="40" value="${esc(d[j]||'')}"></label>`).join('')}<button class="go">Vi är klara</button></form>`}
-const lsWait=()=>`<div class="mid2"><div class="d">${tv.lt?'Bokstaven '+esc(tv.lt):'Gör er redo'}</div><p>${tv.cats.map(esc).join(', ')}</p><p style="font-size:17px">Bara en i laget skriver.</p></div>`;
+const lsWait=()=>`<div class="mid2"><div class="d">${tv.lt?'Bokstaven '+esc(tv.lt):'Gör er redo'}</div><p>${tv.cats.map(esc).join(', ')}</p><p style="font-size:17px">Ni kan skriva från flera telefoner. Det ni skriver syns hos varandra.</p></div>`;
 function jbPhone(){const j=tv.jb;if(j.pk!==T)return `<div class="mid2"><div class="d" style="font-size:clamp(32px,10vw,56px)">${esc(tv.teams[j.pk]?.n||'')} väljer</div><p>Titta på tv:n.</p></div>`;
  return `<h2>Ni väljer ruta!</h2><div class="pjb">${j.c.map(c=>`<small>${esc(c)}</small>`).join('')}${[0,1,2,3].map(v=>j.c.map((c,ci)=>{const k=ci*4+v;return `<button data-jv="${k}" ${j.d[k]?'disabled':''} aria-label="${esc(c)} för ${v+1} poäng">${j.d[k]?'':v+1}</button>`}).join('')).join('')}</div>`}
 
+/* lagets utkast synkas live mellan telefonerna */
+let WD={},wT=0,wTyp=0;
+const WSYNC=/^(yr|num|song|lssh|clue|bet|geo)$/,wq=()=>tv.typ==='bet'&&tv.ph==='ask'?tv.q+'/b':tv.q;
+const fEl=k=>k.startsWith('ls')?$(`[data-ls="${k.slice(2)}"]`):$('#'+k);
+function wSend(){if(wT)return;wT=setTimeout(()=>{wT=0;if(!tv||T===null)return;const q=wq(),w=WD[q];if(w)put('w_'+PID,{q,t:T,f:w.f,p:w.p||null},false).catch(()=>{})},250)}
+function wOwn(k,v){if(!tv||!WSYNC.test(tv.typ)||tv.v!=='q')return;const q=wq(),w=WD[q]||(WD[q]={f:{}});w.f[k]=v;wSend()}
+function wPin(){if(!tv||!G?.p)return;const q=wq(),w=WD[q]||(WD[q]={f:{}});w.p=G.p.map(v=>+v.toFixed(2));wSend()}
+function wApply(){if(!tv||tv.v!=='q'||!WSYNC.test(tv.typ))return;const w=WD[wq()];if(!w)return;for(const k in w.f){const e=fEl(k);if(e&&document.activeElement!==e&&e.value!==w.f[k])e.value=w.f[k]}
+ if(tv.typ==='geo'&&w.p&&G&&G.q===tv.q&&!G.p)G.p=[...w.p];if(tv.typ==='geo'&&G?.p){const b=$('[data-pin]');if(b&&b.disabled){b.disabled=false;b.style.opacity='';b.textContent='Lås nålen här'}}}
+function wIn(o){if(!tv||tv.v!=='q'||!WSYNC.test(tv.typ)||o.q!==wq())return;const q=o.q,w=WD[q]||(WD[q]={f:{}});let ch=0;
+ for(const k in (o.f||{})){if(!/^(x1|x2|ls[0-3])$/.test(k))continue;const v=String(o.f[k]??'').slice(0,60);if(w.f[k]===v)continue;w.f[k]=v;ch=1;
+  if(k.startsWith('ls')){const d=LD[q]||(LD[q]=[...(mine[q]?.w||['','','',''])]);d[+k.slice(2)]=v}if(k==='x1'&&tv.typ==='clue')CG[q]=v;
+  const e=fEl(k);if(e&&document.activeElement!==e){e.value=v;e.classList.remove('syn');void e.offsetWidth;e.classList.add('syn')}}
+ if(tv.typ==='geo'&&Array.isArray(o.p)&&G&&G.q===tv.q&&(!w.p||o.p[0]!==w.p[0]||o.p[1]!==w.p[1])){w.p=[+o.p[0],+o.p[1]];G.p=[...w.p];const b=$('[data-pin]');if(b){b.disabled=false;b.style.opacity='';b.textContent='Lås nålen här'}paint();ch=1}
+ if(ch){const e=$('#tmn');if(e){e.textContent='✎ En lagkamrat ändrar lagets svar just nu.';clearTimeout(wTyp);wTyp=setTimeout(tmFill,2500)}}}
+
 /* lagkamraternas svar */
 function teamLatest(q){let b=null,n=-1;for(const k in O){const o=O[k];if(k.startsWith('a_')&&o&&o.t===T&&o.q===q&&N[k]>n){n=N[k];b={x:o.x,own:k==='a_'+PID}}}return b}
-function tmFill(){const e=$('#tmn');if(!e||!tv||tv.v!=='q')return;const tl=teamLatest(tv.q);let s='';
+function tmFill(){const e=$('#tmn');if(!e||!tv||tv.v!=='q')return;const tl=teamLatest(tv.q);let s='';const n0=$('.note:not(.tmn)');if(n0&&tl&&!n0.textContent&&!/clue|ord|draw|jeo|fast|lssh/.test(tv.typ))n0.textContent='Svaret är inne. Ni kan ändra tills tiden är slut.';
  if(tv.typ==='lssh'){let any=0;for(const k in O){const o=O[k];if(k.startsWith('a_')&&k!=='a_'+PID&&o&&o.t===T&&o.q===tv.q&&Array.isArray(o.x?.w))o.x.w.forEach((w,j)=>{const f=$(`[data-ls="${j}"]`);if(f&&w&&!f.value){f.placeholder=w;any=1}})}if(any)s='Grå text är det en lagkamrat har skrivit.'}
  else if(tl&&!tl.own){const x=tl.x;
   if(tv.typ==='abcd'){s=`En lagkamrat valde ${x}. Det senaste valet gäller.`;const f=$('.four');if(f){f.classList.add('has');f.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x===x))}}
@@ -2967,7 +2984,7 @@ let CG={};
 const clLis=()=>(tv.cls||[]).map((c,j)=>`<li><b>${5-j}</b><span>${esc(c)}</span></li>`).join('');
 function cluePhone(){const lk=tv.lk?.[T],tl=teamLatest(tv.q),v=5-(tv.cl||0);
  if(lk)return `<h2>${esc(tv.h)}</h2><ol class="pl" id="pcl">${clLis()}</ol><div class="mid2"><div class="d" style="font-size:clamp(30px,9vw,52px)">”${esc(lk.g)}”</div><p>${tl&&!tl.own?'En lagkamrat gissade':'Ni gissade'} för ${lk.v} poäng. Titta på tv:n.</p></div>`;
- return `<h2>${esc(tv.h)}</h2><ol class="pl" id="pcl">${clLis()}</ol><form><input id="x1" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Er gissning" value="${esc(CG[tv.q]||'')}"><button class="go" id="cgb">Gissa för ${v} poäng</button></form><p style="font-size:16px;text-align:center">Laget får bara gissa en gång.</p>`}
+ return `<h2>${esc(tv.h)}</h2><ol class="pl" id="pcl">${clLis()}</ol><form><input id="x1" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Er gissning" value="${esc(CG[tv.q]||'')}"><button class="go" id="cgb">Gissa för ${v} poäng</button></form><p style="font-size:16px;text-align:center">Laget får bara gissa en gång. Det ni skriver syns i lagkamratens telefon.</p><p class="note tmn" id="tmn"></p>`}
 /* rätt ordning */
 let OL={};
 function ordPhone(){const L=OL[tv.q]||(OL[tv.q]=[]),m=mine[tv.q],tl=teamLatest(tv.q);
@@ -3024,7 +3041,7 @@ function clamp(){const m=MAPS[tv.mp];G.vb[0]=Math.max(-.1*m.w,Math.min(m.w*1.1-G
 const ptr=new Map();let mv=0,pd=0;
 function ptrs(){app.addEventListener('pointerdown',e=>{const v=e.target.closest('#pmap');if(!v)return;try{v.setPointerCapture(e.pointerId)}catch{}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1)mv=0;pd=0});
  app.addEventListener('pointermove',e=>{const v=$('#pmap'),o=ptr.get(e.pointerId);if(!v||!o)return;const a=inv(v,...o),b=inv(v,e.clientX,e.clientY);mv+=Math.hypot(e.clientX-o[0],e.clientY-o[1]);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){if(mv>9){G.vb[0]-=b[0]-a[0];G.vb[1]-=b[1]-a[1];clamp();paint()}}else{mv=99;const [p,q]=[...ptr.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pd&&d)zoom(pd/d,...inv(v,(p[0]+q[0])/2,(p[1]+q[1])/2));pd=d}});
- const off=e=>{const v=$('#pmap');if(!ptr.delete(e.pointerId))return;pd=0;if(e.type==='pointerup'&&v&&!ptr.size&&mv<=9){const m=MAPS[tv.mp],p=inv(v,e.clientX,e.clientY);G.p=[Math.max(0,Math.min(m.w,p[0])),Math.max(0,Math.min(m.h,p[1]))];const b=$('[data-pin]');b.disabled=false;b.style.opacity='';b.textContent='Lås nålen här';paint()}};
+ const off=e=>{const v=$('#pmap');if(!ptr.delete(e.pointerId))return;pd=0;if(e.type==='pointerup'&&v&&!ptr.size&&mv<=9){const m=MAPS[tv.mp],p=inv(v,e.clientX,e.clientY);G.p=[Math.max(0,Math.min(m.w,p[0])),Math.max(0,Math.min(m.h,p[1]))];const b=$('[data-pin]');b.disabled=false;b.style.opacity='';b.textContent='Lås nålen här';paint();wPin()}};
  app.addEventListener('pointerup',off);app.addEventListener('pointercancel',off);app.addEventListener('wheel',e=>{const v=e.target.closest('#pmap');if(v){e.preventDefault();zoom(e.deltaY>0?1.2:.83,...inv(v,e.clientX,e.clientY))}},{passive:false})}
 const pinLL=()=>toLL(MAPS[tv.mp],G.p[0],G.p[1]).map(v=>+v.toFixed(4));
 function dj(){const [,ri,qi]=(tv.q||'//').split('/'),song=tv.typ==='song'&&tv.sg?[0,tv.sg[0],tv.sg[1]]:0,lab={ask:'Starta tiden',run:'Stoppa tiden',up:'Visa svaret',show:'Nästa'}[tv.ph];
@@ -3035,7 +3052,7 @@ function phone(){const t=me();let b='',c='',n='';
  else if(DJ())b=dj();
  else if(!t)b=`<h2>Vilket lag är ni?</h2>${tv.teams.map((x,i)=>`<button class="pk" data-k="${i}">${esc(x.n)}</button>`).join('')}${tv.dj?`<button class="pk line" data-k="99">${tv.own?'DJ, spelar låtarna':'DJ, reserv för musiken'}</button>`:''}`;
  else{const bet=tv.typ==='bet'&&tv.ph==='ask',q=bet?tv.q+'/b':tv.q,tl0=bet?null:teamLatest(q),m=tv.typ==='abcd'&&tl0?tl0.x:mine[q];
-  if(tv.v==='q'&&(tv.ph==='run'||bet)){n=m!=null?'Svaret är inne. Ni kan ändra tills tiden är slut.':'';
+  if(tv.v==='q'&&(tv.ph==='run'||bet)){n=(m!=null||tl0)?'Svaret är inne. Ni kan ändra tills tiden är slut.':'';
    if(/jeo|fast/.test(tv.typ)){n='';b=fastPhone(m)}else if(tv.typ==='clue'){n='';b=cluePhone()}else if(tv.typ==='ord'){n='';b=ordPhone()}else if(tv.typ==='draw'){n='';b=drawPhone()}else if(tv.typ==='lssh'){n=m?'Klart! Ni kan ändra tills tiden är slut.':'';b=lsPhone(m)}else if(tv.typ==='abcd')b=`<h2>${esc(tv.h)}</h2><div class="four ${m?'has':''}">${tv.o.map((o,i)=>`<button data-x="${'ABCD'[i]}" aria-pressed="${m==='ABCD'[i]}" style="background:${COL['ABCD'[i]]}"><b>${'ABCD'[i]}</b>${esc(o)}</button>`).join('')}</div>`;
    else if(tv.typ==='geo')b=`<h2 style="font-size:23px">${esc(tv.h)}</h2><div class="pm">${geoPhone()}<div class="zm"><button data-z=".45" aria-label="Zooma in">+</button><button data-z="2.2" aria-label="Zooma ut">−</button></div></div><button class="go pk" data-pin ${G.p?'':'disabled style="opacity:.45"'}>${m?'Nålen är låst. Tryck på kartan för att ändra':G.p?'Lås nålen här':'Tryck på kartan'}</button>`;
    else if(tv.typ==='song')b=`<h2>${esc(tv.h)}</h2><form><label>Låt<input id="x1" autocomplete="off" maxlength="60" value="${esc(m?.t||'')}"></label><label>Artist<input id="x2" autocomplete="off" maxlength="60" value="${esc(m?.a||'')}"></label><button class="go">Skicka</button></form>`;
@@ -3044,7 +3061,7 @@ function phone(){const t=me();let b='',c='',n='';
   else if(tv.v==='jb')b=jbPhone();else if(tv.v==='q'&&tv.typ==='draw'&&tv.ph==='ask')b=drawAsk();else if(tv.v==='q'&&tv.typ==='lssh'&&tv.ph==='ask')b=lsWait();else if(tv.v==='mini')b=miniPhone();
   else if(tv.v==='q'&&tv.ph==='show'){const p=tv.r?.[T]||0;c=p>0?' win':'';b=`<div class="mid2"><div class="d">${p>0?'+'+p+' poäng!':p<0?'−'+(-p)+' poäng':'Inga poäng'}</div><p>${p>0?'Snyggt jobbat.':'Nya tag på nästa.'}</p></div>${emoRow()}`}
   else{const w=tv.v==='win',mx=Math.max(...tv.teams.map(x=>x.s));c=w&&t.s===mx?' win':'';b=`<div class="mid2"><div class="d">${w?(t.s===mx?'Ni vann!':'Bra kämpat!'):tv.v==='q'&&tv.ph==='up'?'Tiden är ute':tv.v==='q'?'Gör er redo':tv.v==='intro'?esc(tv.h):tv.v==='prize'?'Prisutdelning':'Ni är med!'}</div><p>Titta på tv:n.</p>${tv.v==='q'&&tv.ph==='ask'?jokBtn(1)+'<p id="jp" style="font-size:17px" hidden>En joker per rond. Ni kan också spela den medan tiden går.</p>':''}${tv.v==='q'?'':'<p><button class="line" data-k="" style="color:inherit">Byt lag</button></p>'}</div>${emoRow()}`}}
- app.innerHTML=`<div class="l${c}">${t?`<header><span>${esc(t.n)}</span>${tv.v==='q'&&tv.ph==='run'?jokBtn(0):''}<span class="d">${t.s}</span></header>`:''}${b}</div>`;paint();jokUi();miniGo();tmFill();cvInit()}
+ app.innerHTML=`<div class="l${c}">${t?`<header><span>${esc(t.n)}</span>${tv.v==='q'&&tv.ph==='run'?jokBtn(0):''}<span class="d">${t.s}</span></header>`:''}${b}</div>`;wApply();paint();jokUi();miniGo();tmFill();cvInit()}
 async function send(x){if(/jeo|fast|clue/.test(tv.typ)&&(mine[tv.q]!=null||tv.lk?.[T]))return;const bet=tv.typ==='bet'&&tv.ph==='ask',q=bet?tv.q+'/b':tv.q,n=()=>$('.note');
  for(let k=0;k<3;k++)try{await put('a_'+PID,{q,x,t:T,ms:RT[q]!=null?Math.round(performance.now()-RT[q]):null});mine[q]=x;if(tv.q===q||tv.q+'/b'===q){const a=document.activeElement;a?.blur?.();phone()}navigator.vibrate?.(40);return}catch{await new Promise(r=>setTimeout(r,400))}
  if(n())n().textContent='Ingen kontakt med tv:n. Försök igen.'}
@@ -3055,7 +3072,7 @@ function change(){if(tv?.v==='q'&&tv.ph==='run'&&RT[tv.q]==null)RT[tv.q]=perform
 const join=()=>put('p_'+PID,{t:T}).catch(()=>{});
 if(HOST){onMsg=(k,o)=>{if(k.startsWith('v_')){if(S.v==='jb'&&o&&o.at===AT()&&o.t===S.jpk&&Number.isInteger(o.k)&&rnd().q[o.k]&&!S.jd.includes(o.k))pickCell(o.k);return}if(k.startsWith('c_')){if(o&&o.c!==cmdSeen&&o.at===AT()){cmdSeen=o.c;next()}return}if(k.startsWith('e_'))return react(o);if(k.startsWith('s_'))return drawIn(k.slice(2),o);if(k.startsWith('d_'))return claim(k.slice(2),o);if(/^[apgj]_/.test(k))pull();if(/^p_/.test(k))pub()};
  draw();link(mk()).then(()=>{const p=()=>{put('ping_'+PID,1,false).catch(()=>{}).finally(net);pub()};pub();setInterval(p,5000);setTimeout(p,1500);setInterval(net,2000)});setInterval(()=>{if(S.v==='q')marks()},2000)}
-else{ptrs();app.addEventListener('input',e=>{if(e.target.id==='x1'&&tv){if(tv.typ==='clue')CG[tv.q]=e.target.value;if(tv.typ==='draw')DG[tv.q]=e.target.value}const j=e.target.dataset?.ls;if(j==null||!tv)return;const q=tv.q,d=LD[q]||(LD[q]=[...(mine[q]?.w||['','','',''])]);d[+j]=e.target.value.slice(0,40);clearTimeout(ldT);ldT=setTimeout(()=>put('a_'+PID,{q,x:{w:d,d:mine[q]?.d||0},t:T}).catch(()=>{}),1200)});app.addEventListener('pointerdown',e=>{if(e.target.closest('[data-tap]')){e.preventDefault();tapped()}});app.addEventListener('contextmenu',e=>{if(e.target.closest('[data-tap]'))e.preventDefault()});onMsg=(k,o)=>{if(k==='tv'){tv=o;change()}else if(k.startsWith('s_')&&tv&&tv.dw&&k==='s_'+tv.dw[T]&&o?.q===tv.q){const g=$('#gc');if(g)cvPaint(g,o.s)}else if(k.startsWith('a_')&&o&&o.t===T&&T!==null)teamUp(k,o)};dpInit();addEventListener('resize',()=>{if(!HOST)cvInit()});
+else{ptrs();app.addEventListener('input',e=>{if(tv&&/^x[12]$/.test(e.target.id))wOwn(e.target.id,e.target.value);if(tv&&e.target.dataset?.ls!=null)wOwn('ls'+e.target.dataset.ls,e.target.value);if(e.target.id==='x1'&&tv){if(tv.typ==='clue')CG[tv.q]=e.target.value;if(tv.typ==='draw')DG[tv.q]=e.target.value}const j=e.target.dataset?.ls;if(j==null||!tv)return;const q=tv.q,d=LD[q]||(LD[q]=[...(mine[q]?.w||['','','',''])]);d[+j]=e.target.value.slice(0,40);clearTimeout(ldT);ldT=setTimeout(()=>put('a_'+PID,{q,x:{w:d,d:mine[q]?.d||0},t:T}).catch(()=>{}),1200)});app.addEventListener('pointerdown',e=>{if(e.target.closest('[data-tap]')){e.preventDefault();tapped()}});app.addEventListener('contextmenu',e=>{if(e.target.closest('[data-tap]'))e.preventDefault()});onMsg=(k,o)=>{if(k==='tv'){tv=o;change()}else if(k.startsWith('s_')&&tv&&tv.dw&&k==='s_'+tv.dw[T]&&o?.q===tv.q){const g=$('#gc');if(g)cvPaint(g,o.s)}else if(k.startsWith('a_')&&o&&o.t===T&&T!==null)teamUp(k,o);else if(k.startsWith('w_')&&k!=='w_'+PID&&o&&o.t===T&&T!==null)wIn(o)};dpInit();addEventListener('resize',()=>{if(!HOST)cvInit()});
  app.addEventListener('click',async e=>{const c=a=>e.target.closest(a),k=c('[data-k]'),x=c('[data-x]');
   if(k){T=k.dataset.k===''?null:+k.dataset.k;try{T===null?localStorage.removeItem('nyarslag'):localStorage.setItem('nyarslag',T)}catch{}join();change()}
   if(x)send(x.dataset.x);
