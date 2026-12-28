@@ -2425,7 +2425,7 @@ const NS=SP.length,isS=i=>SP[i].t==='st',STR=SP.map((x,i)=>x.d!=null?i:-1).filte
 const LV=['Tom tomt','Kiosk','Pensionat','Hotell med 3 stjärnor','Hotell med 4 stjärnor','Hotell med 5 stjärnor'],AM=['Bar','Pool','Spa'];
 const MON=['Januari','Februari','Mars','April','Maj','Juni','Juli','Augusti','September','Oktober','November','December'];
 const RF=[.25,.65,1.15,1.8,2.6,3.5],RA=.45,CF=[.4,.4,.5,.6,.7],CA=.4,IB=.04,IL=.06,IA=.07,WT=.05,PF=[.8,1,1.25],GR=['Familjer','Partyfolk','Affärsfolk'],GA=[1,0,2],PRN=['Låga priser','Normala priser','Höga priser'],SVN=['Snål','Normal','Toppklass'],ENV=['rat','kock','rykt','tip'];
-const PAY=500,CASH0=1700,RT=.15,GUL=.04,TAX3=3,TAF=.2,SABC=100,BID=.1;
+const PAY=500,CASH0=2000,RT=.15,GUL=.04,TAX3=3,TAF=.2,SABC=100,BID=.1;
 const clamp_=(x,a,b)=>x<a?a:x>b?b:x;
 const r10=x=>Math.round(x/10)*10,r50=x=>Math.max(50,Math.round(x/50)*50);
 const DUR={roll:12,dec:18,kris:30,biz:50,sum:9};
@@ -2485,7 +2485,10 @@ const MIS=[['Äg gator i fem olika kvarter',T=>new Set(own(T).filter(isS).map(i=
 /* månadens kvarter och gäster, ett år i taget */
 function years(){const o=G.hot.length;for(let m=0;m<12;m++){let d;do d=RND()*8|0;while(d===G.hot[o+m-1]||d===G.hot[o+m-2]);G.hot.push(d);G.dem.push([[.8,.8,.9,1,1.1,1.8,2.1,1.7,.9,.9,.8,1.5][m],[1,1,1,1.1,1.2,1.7,1.8,1.4,1,1.2,1,2][m],[1.1,1.3,1.4,1.4,1.3,.7,.5,.9,1.6,1.6,1.5,.8][m]].map(v=>Math.round(v*(16+G.T.length*6)*(.7+RND()*.6)*(1+Math.min(o+m,16)*.05))))}}
 function newGame(teams,half,adv=false){G={...(G||{}),adv,dem:[],hot:[],own1:0,yb:0,res:null,wt:0,lt:[],st:'roll',m:half?6:0,m0:half?6:0,S:SP.map(()=>({o:-1,l:0,a:[0,0,0],up:-1,rat:-1,ry:-1,ko:-1,gb:-1})),T:teams.map((t,i)=>({i,c:t.c,n:t.n,bot:!!t.bot,nd:1,pos:0,cash:CASH0,debt:0,mv:null,pr:1,sv:1,er:null,cl:null,spy:-1,se:null,mis:i,k:adv?{f:3}:{rat:1,tip:1},gd:-1,x2:-1,ej:-1,half:-1,d:[0,0],dec:null,ans:null,owe:null,rdy:0,ps:0,sb:null,st:{rent:0,paid:0,int:0,sab:0,kk:0,bids:0},bt:{ag:(teams.some(x=>!x.bot)?.72:.85)+RND()*.35,rs:150+RND()*250,ln:RND()<.7}})),q:[],au:null,rv:[],card:null,t:0,pz:0,lost:''};
- {const sh=a=>a.sort(()=>RND()-.5),A=sh(STR.filter(i=>isS(i)&&SP[i].d<3)),B=sh(STR.filter(i=>isS(i)&&SP[i].d>2&&SP[i].d<6)),C=sh(STR.filter(i=>!isS(i)||SP[i].d>5)),ms=sh(MIS.map((_,k)=>k));G.T.forEach(T=>{T.mis=ms[T.i%ms.length];let v=0;for(const i of [A[T.i],B[T.i],half?C[T.i]:null])if(i!=null){S(i).o=T.i;v+=P0(i);if(half&&isS(i)&&P0(i)<700)S(i).l=1}T.cash+=(half?1500:850)-v})}
+ /* alla börjar med lika mycket pengar och gator som är värda exakt lika mycket */
+ {const sh=a=>a.sort(()=>RND()-.5),A=sh(STR.filter(i=>isS(i)&&SP[i].d<3)),B=sh(STR.filter(i=>isS(i)&&SP[i].d>2&&SP[i].d<6)),C=sh(sh(STR.filter(i=>!isS(i))).slice(0,G.T.length)),ms=sh(MIS.map((_,k)=>k)),us=new Set();
+ const deal=k=>{if(k===G.T.length)return true;const c=half?C[k]:null,w=half?1200-P0(c):800;for(const a of A)if(!us.has(a))for(const b of B)if(!us.has(b)&&P0(a)+P0(b)===w){us.add(a);us.add(b);if(deal(k+1)){for(const i of [a,b,c])if(i!=null){S(i).o=k;if(half&&isS(i))S(i).l=1}return true}us.delete(a);us.delete(b)}return false};
+ deal(0);G.T.forEach(T=>{T.mis=ms[T.i%ms.length]})}
  years();month()}
 function month(){G.st='roll';G.t=DUR.roll;G.T.forEach(T=>{T.d=[0,0];T.dec=T.ans=null;T.half=-1;T.rdy=0;T.sb=null;T.mv=null;T.er=null;T.ta=null;T.bz=.5+RND()*1.8;if(T.out){T.d=[1,1];T.mv=2;T.rdy=1}});G.t=G.adv?26:DUR.roll;
  if(G.m>G.m0&&G.m%6===0){G.T.forEach(T=>{if(G.adv){T.k.f=Math.min(4,T.k.f+2);return}T.k.rat=Math.max(1,T.k.rat);T.k.tip=Math.max(1,T.k.tip)})}
